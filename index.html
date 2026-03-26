@@ -1,0 +1,1637 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Carrot Clicker: FINAL EDITION</title>
+
+<style>
+  :root {
+    --bg: #050505; --panel: #111; --orange: #ff9800; --gold: #ffd700;
+    --orange-glow: rgba(255, 152, 0, 0.4); --gold-glow: rgba(255, 215, 0, 0.6);
+    --text: #fff; --text-dim: #777; --error: #f44336; --purple: #9c27b0;
+    --blue: #0088cc; --blue-glow: rgba(0, 136, 204, 0.5);
+    --green: #4caf50; --green-glow: rgba(76, 175, 80, 0.4);
+    --grey: #888; --grey-glow: rgba(136, 136, 136, 0.4);
+    --sidebar-fade: linear-gradient(to right, rgba(10,10,10,0.9), transparent);
+    --surface-1: #151515;
+    --surface-2: #1a1a1a;
+    --surface-3: #0a0a0a;
+    --border-soft: #222;
+    --border-strong: #333;
+    --button-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    --card-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    --scroll-track: #000;
+    --scroll-thumb: #222;
+  }
+
+  body.light-theme {
+    --bg: #f4efe8; --panel: #fffaf3; --text: #2f2720; --text-dim: #7b6f64;
+    --orange: #c75b12; --orange-glow: rgba(199, 91, 18, 0.22);
+    --sidebar-fade: linear-gradient(to right, rgba(255,250,243,0.96), rgba(255,250,243,0));
+    --surface-1: #f7efe5;
+    --surface-2: #f1e4d6;
+    --surface-3: #ead9c7;
+    --border-soft: #dcc8b5;
+    --border-strong: #cfb49d;
+    --button-shadow: 0 8px 20px rgba(116, 77, 34, 0.12);
+    --card-shadow: 0 6px 16px rgba(116, 77, 34, 0.10);
+    --scroll-track: #efe1d2;
+    --scroll-thumb: #d0b59d;
+    --grey: #7b6f64;
+    --grey-glow: rgba(123, 111, 100, 0.22);
+  }
+
+  html, body { height: 100%; min-height: 100dvh; margin: 0; padding: 0; background: var(--bg); color: var(--text); overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; background-size: cover; background-position: center; transition: background 0.3s; }
+  .container { display: flex; align-items: center; justify-content: center; height: 100vh; height: 100dvh; width: 100vw; position: relative; }
+  .ambient-bg {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .ambient-bg::before,
+  .ambient-bg::after {
+    content: "";
+    position: absolute;
+    inset: -15%;
+    opacity: 0.7;
+    filter: blur(40px);
+  }
+  .ambient-bg::before {
+    background:
+      radial-gradient(circle at 18% 24%, rgba(255, 152, 0, 0.18), transparent 28%),
+      radial-gradient(circle at 80% 22%, rgba(255, 215, 0, 0.1), transparent 24%),
+      radial-gradient(circle at 50% 78%, rgba(255, 152, 0, 0.12), transparent 30%);
+    animation: ambientFloat 18s ease-in-out infinite alternate;
+  }
+  .ambient-bg::after {
+    background:
+      linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.03) 48%, transparent 100%),
+      radial-gradient(circle at 62% 38%, rgba(255,255,255,0.05), transparent 18%);
+    mix-blend-mode: screen;
+    animation: ambientShift 24s linear infinite;
+  }
+  .ambient-grid {
+    position: absolute;
+    inset: 0;
+    opacity: 0.18;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(circle at center, rgba(0,0,0,0.85), transparent 78%);
+    animation: gridDrift 28s linear infinite;
+  }
+  .ambient-noise {
+    position: absolute;
+    inset: 0;
+    opacity: 0.08;
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(255,255,255,0.65) 0 1px, transparent 1.5px),
+      radial-gradient(circle at 72% 34%, rgba(255,255,255,0.55) 0 1px, transparent 1.5px),
+      radial-gradient(circle at 40% 76%, rgba(255,255,255,0.45) 0 1px, transparent 1.5px);
+    background-size: 180px 180px, 220px 220px, 260px 260px;
+    animation: twinkle 12s ease-in-out infinite alternate;
+  }
+  .screen { display: none; flex-direction: column; align-items: center; width: 100%; height: 100%; justify-content: center; position: absolute; }
+  .show { display: flex; animation: fadeIn 0.4s ease; }
+  
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes ambientFloat {
+    0% { transform: translate3d(-2%, 0, 0) scale(1); }
+    100% { transform: translate3d(2%, -2%, 0) scale(1.08); }
+  }
+  @keyframes ambientShift {
+    0% { transform: translateX(-4%); }
+    100% { transform: translateX(4%); }
+  }
+  @keyframes gridDrift {
+    0% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(22px, 16px, 0); }
+  }
+  @keyframes twinkle {
+    0% { opacity: 0.05; transform: scale(1); }
+    100% { opacity: 0.1; transform: scale(1.03); }
+  }
+
+  .sidebar { position: absolute; left: 0; bottom: 0; top: 0; width: 350px; background: var(--sidebar-fade); padding: 40px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; text-align: left; pointer-events: none; z-index: 10; }
+  .stat-item { margin: 8px 0; font-weight: 800; color: var(--text-dim); font-size: 18px; text-transform: uppercase; width: 100%; }
+  .stat-item span { color: var(--orange); display: block; font-size: 24px; }
+
+  .level-container { width: 100%; max-width: 250px; margin-top: 10px; pointer-events: auto; }
+  .progress-bg { width: 100%; height: 10px; background: var(--surface-2); border-radius: 5px; overflow: hidden; margin-top: 5px; border: 1px solid var(--border-strong); }
+  .progress-fill { width: 0%; height: 100%; background: var(--orange); box-shadow: 0 0 15px var(--orange-glow); transition: width 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+  .level-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-dim); margin-top: 4px; font-weight: bold; }
+
+  button { padding: 18px; margin: 8px; border: none; border-radius: 16px; background: linear-gradient(145deg, var(--surface-2), var(--surface-3)); color: var(--orange); font-weight: 800; font-size: 16px; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; width: calc(100% - 60px); max-width: 400px; box-shadow: var(--button-shadow); transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-sizing: border-box; text-align: center; touch-action: manipulation; }
+  button:hover { transform: translateY(-5px) scale(1.02); background: var(--orange); color: #000; box-shadow: 0 10px 25px var(--orange-glow); }
+  button:active { transform: scale(0.95); }
+  
+  .header-controls { position: absolute; top: 20px; left: 20px; z-index: 100; display: flex; gap: 10px; }
+  .btn-menu { width: auto !important; padding: 15px 30px !important; font-size: 16px !important; color: var(--orange) !important; border: none !important; }
+  .btn-menu:hover { color: #000 !important; }
+
+  .btn-tg { 
+    position: absolute; top: 20px; left: 20px; z-index: 100; width: auto !important; 
+    padding: 10px 20px !important; font-size: 12px !important; color: var(--blue) !important; 
+    border: 1px solid var(--blue) !important; text-transform: none !important;
+  }
+  .btn-tg:hover { background: var(--blue) !important; color: #fff !important; box-shadow: 0 0 20px var(--blue-glow) !important; }
+
+  .game-focus-area {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transform: scale(2.0); transform-origin: center; z-index: 5; pointer-events: none;
+  }
+  .game-focus-area > * { pointer-events: auto; }
+
+  .side-actions { position: absolute; right: 40px; bottom: 50%; transform: translateY(50%); display: flex; flex-direction: column; gap: 12px; z-index: 100; }
+  .btn-side { width: 320px !important; font-size: 20px !important; padding: 22px !important; margin: 0 !important; border-radius: 25px !important; border: none !important; }
+  
+  .btn-prestige { color: var(--purple) !important; }
+  .btn-prestige:hover { background: var(--purple) !important; color: #fff !important; box-shadow: 0 0 30px rgba(156, 39, 176, 0.5) !important; }
+  
+  .btn-achievements { color: var(--green) !important; }
+  .btn-achievements:hover { background: var(--green) !important; color: #fff !important; box-shadow: 0 0 30px var(--green-glow) !important; }
+
+  .btn-boosts-main { color: #00ff88 !important; border: none !important; }
+  .btn-boosts-main:hover { background: #00ff88 !important; color: #000 !important; box-shadow: 0 0 30px rgba(0, 255, 136, 0.5) !important; }
+  
+  .btn-settings { color: var(--grey) !important; border: none !important; }
+  .btn-settings:hover { background: var(--grey) !important; color: #000 !important; box-shadow: 0 0 30px var(--grey-glow) !important; }
+  .btn-daily:hover { background: #ffcc00 !important; color: #000 !important; box-shadow: 0 0 30px rgba(255, 204, 0, 0.55) !important; }
+
+  .stats { margin-bottom: 20px; text-align: center; }
+  .stats h2 { font-size: 2.2rem; margin: 0; color: var(--orange); text-shadow: 0 0 20px var(--orange-glow); font-weight: 900; }
+  .stats h3 { font-size: 1rem; margin: 0; color: var(--orange); font-weight: 700; }
+  .info-row { display: flex; gap: 10px; justify-content: center; margin-top: 5px; color: var(--text-dim); font-weight: bold; font-size: 10px; }
+
+  #carrot { 
+    width: 150px; cursor: pointer; transition: transform 0.12s ease-out, filter 0.22s ease-out; -webkit-tap-highlight-color: transparent; 
+    filter: drop-shadow(0 0 15px var(--orange-glow));
+    transform-origin: center center;
+    animation: carrotIdle 4.8s ease-in-out infinite;
+  }
+  #carrot.fever { 
+    filter: drop-shadow(0 0 25px var(--gold)) brightness(1.3) sepia(0.6) hue-rotate(-10deg) saturate(6); 
+  }
+  #carrot.idle-shine {
+    filter:
+      drop-shadow(0 0 22px rgba(255, 184, 77, 0.42))
+      drop-shadow(0 0 40px rgba(255, 255, 255, 0.12));
+  }
+  #carrot:active { transform: scale(0.96); }
+  #carrot.click-flash {
+    filter:
+      drop-shadow(0 0 20px rgba(255, 152, 0, 0.5))
+      drop-shadow(0 0 36px rgba(255, 152, 0, 0.22));
+  }
+  #carrot.fever.click-flash {
+    filter:
+      drop-shadow(0 0 22px rgba(255, 215, 0, 0.6))
+      drop-shadow(0 0 38px rgba(255, 215, 0, 0.28))
+      brightness(1.3) sepia(0.6) hue-rotate(-10deg) saturate(6);
+  }
+  .click-ripple {
+    position: fixed;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 190, 110, 0.55);
+    background: radial-gradient(circle, rgba(255, 190, 110, 0.22) 0%, rgba(255, 190, 110, 0) 70%);
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.7);
+    animation: ripplePop 0.42s ease-out forwards;
+    z-index: 9998;
+  }
+  .click-ripple.crit {
+    border-color: rgba(156, 255, 106, 0.7);
+    background: radial-gradient(circle, rgba(156, 255, 106, 0.25) 0%, rgba(156, 255, 106, 0) 70%);
+  }
+  .click-ripple.fever {
+    border-color: rgba(255, 215, 0, 0.75);
+    background: radial-gradient(circle, rgba(255, 215, 0, 0.28) 0%, rgba(255, 215, 0, 0) 70%);
+  }
+  @keyframes ripplePop {
+    0% { opacity: 0.7; transform: translate(-50%, -50%) scale(0.7); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(2.8); }
+  }
+  @keyframes carrotIdle {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-4px) scale(1.015); }
+  }
+
+  #golden-carrot {
+    position: fixed; width: 100px; height: 100px; cursor: pointer;
+    background: url('https://i.yapx.ru/dMXug.png') no-repeat center/contain;
+    filter: drop-shadow(0 0 20px var(--gold)) hue-rotate(45deg) brightness(1.2);
+    display: none; z-index: 5000; transition: transform 0.1s linear, opacity 0.3s ease;
+    animation: goldenPulse 1s infinite alternate;
+  }
+  @keyframes goldenPulse { from { filter: drop-shadow(0 0 10px var(--gold)); } to { filter: drop-shadow(0 0 30px var(--gold-glow)) scale(1.1); } }
+
+  #rabbit {
+    position: fixed; width: 80px; height: 80px; cursor: pointer;
+    background: url('https://i.yapx.ru/dM9BG.png') no-repeat center/contain;
+    display: none; z-index: 6000;
+    transition: left 0.6s ease-in-out, top 0.6s ease-in-out, transform 0.2s;
+    filter: drop-shadow(0 0 15px rgba(255,255,255,0.5));
+  }
+  #rabbit:active { transform: scale(0.7); }
+
+  #fever-timer {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(255, 215, 0, 0.15); border: 2px solid var(--gold);
+    color: var(--gold); font-weight: 900; font-size: 20px; padding: 10px 30px;
+    border-radius: 20px; text-transform: uppercase; letter-spacing: 2px;
+    box-shadow: 0 0 30px var(--gold-glow); display: none; z-index: 4000;
+    animation: feverIn 0.3s ease forwards;
+  }
+  @keyframes feverIn { from { top: -50px; opacity: 0; } to { top: 20px; opacity: 1; } }
+
+  .modal { 
+    position: fixed; inset: 0; background: rgba(0,0,0,0.95); 
+    display: flex; justify-content: center; align-items: center; z-index: 2000; 
+    backdrop-filter: blur(15px);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .modal.active { opacity: 1; visibility: visible; pointer-events: auto; }
+  .modal-content { 
+    background: var(--panel); width: 90%; max-width: 450px; border-radius: 30px; 
+    padding: 25px; border: 1px solid var(--border-soft); max-height: 85vh; overflow-y: auto;
+    transform: translateY(30px); transition: transform 0.4s ease;
+  }
+  .modal-content::-webkit-scrollbar { width: 6px; }
+  .modal-content::-webkit-scrollbar-track { background: var(--scroll-track); }
+  .modal-content::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 10px; }
+
+  .modal.active .modal-content { transform: translateY(0); }
+
+  .tabs { display: flex; gap: 10px; margin-bottom: 20px; position: sticky; top: 0; background: var(--panel); z-index: 5; padding-bottom: 10px; }
+  .tab-btn { flex: 1; padding: 12px; font-size: 11px !important; margin: 0 !important; width: auto !important; }
+  .tab-btn.active { color: var(--orange); border: 1px solid var(--border-strong); background: var(--surface-1); }
+  
+  .tab-panel { display: none; flex-direction: column; align-items: center; animation: slideUp 0.3s ease forwards; }
+  .tab-panel.active { display: flex; }
+
+  .hint { font-size: 11px; color: var(--text-dim); text-align: left; margin: 15px 0 5px 10px; font-weight: bold; text-transform: uppercase; }
+  .hint span { color: var(--orange); }
+
+  .btn-close { 
+    background: #2a0000; color: #f44336; border: none !important; 
+    margin: 30px auto 0 auto !important; display: block; width: calc(100% - 40px); 
+  }
+  .btn-close:hover { 
+    background: #f44336; color: #fff; box-shadow: 0 0 20px rgba(244, 67, 54, 0.4); 
+  }
+
+  .ach-item {
+    width: 100%; background: var(--surface-1); padding: 15px; border-radius: 20px;
+    margin-bottom: 10px; border: 1px solid var(--border-soft); box-sizing: border-box;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .ach-item button {
+    margin: 5px 0 0 0 !important; width: 100% !important; font-size: 12px !important;
+    padding: 12px !important; border: none !important;
+    transition: all 0.2s;
+  }
+  .ach-item button:hover {
+    background: var(--green) !important;
+    color: #fff !important;
+    box-shadow: 0 0 20px var(--green-glow) !important;
+  }
+  .daily-card {
+    width: 100%; background: var(--surface-1); padding: 18px; border-radius: 22px;
+    margin-top: 12px; border: 1px solid var(--border-soft); box-sizing: border-box; text-align: center;
+  }
+  .daily-day {
+    color: #ffcc00; font-size: 30px; font-weight: 900; text-shadow: 0 0 18px rgba(255, 204, 0, 0.35);
+  }
+  .daily-info {
+    margin-top: 10px; color: var(--text-dim); font-size: 13px; font-weight: 700; text-transform: uppercase;
+  }
+  .daily-info strong {
+    color: #ffcc00; font-size: 22px; display: block; margin-top: 6px;
+  }
+  .daily-timer {
+    margin-top: 16px; padding: 14px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--border-soft);
+    color: var(--text); font-size: 14px; font-weight: 800; text-transform: uppercase;
+  }
+  .daily-timer span {
+    display: block; margin-top: 6px; color: #ffcc00; font-size: 22px; text-shadow: 0 0 16px rgba(255, 204, 0, 0.25);
+  }
+  .btn-daily-claim:hover {
+    transform: translateY(-5px) scale(1.02) !important;
+    background: #ffcc00 !important; color: #000 !important; box-shadow: 0 10px 25px rgba(255, 204, 0, 0.55) !important;
+  }
+  .btn-daily-claim {
+    display: block;
+    width: calc(100% - 40px);
+    margin: 22px auto 0 auto !important;
+    color: #ffcc00 !important;
+    border: none !important;
+  }
+  .btn-daily-claim:active { transform: scale(0.95) !important; }
+  .ach-item button.done {
+    background: #222 !important;
+    color: var(--text-dim) !important;
+    cursor: default;
+    transform: none;
+    box-shadow: none;
+  }
+  .ach-item button.done:hover {
+    background: #222 !important;
+    box-shadow: none;
+  }
+  #boost-modal .hint span,
+  #boost-modal .ach-item button,
+  #boost-modal .ach-item button:disabled {
+    color: #00ff88 !important;
+  }
+  #boost-modal .ach-item button:disabled {
+    opacity: 1;
+  }
+  #ach-modal .ach-item button:not(.done) {
+    color: var(--green) !important;
+  }
+
+  .settings-row { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: var(--surface-1); border-radius: 20px; margin-bottom: 12px; border: 1px solid var(--border-soft); transition: all 0.2s; }
+  .settings-row:hover { border-color: var(--border-strong); background: var(--surface-2); }
+  .settings-label { font-weight: bold; font-size: 14px; color: var(--text); }
+  .settings-btn { 
+    width: 100px !important; margin: 0 !important; padding: 10px !important; font-size: 12px !important; 
+    background: linear-gradient(145deg, var(--surface-2), var(--surface-3)); color: var(--grey); border-radius: 12px; 
+    box-shadow: var(--card-shadow); transition: 0.2s;
+  }
+  .settings-btn:hover { 
+    background: var(--grey) !important; color: #000 !important; transform: translateY(-3px); 
+    box-shadow: 0 5px 15px var(--grey-glow) !important;
+  }
+  .file-input-label { 
+    background: linear-gradient(145deg, var(--surface-2), var(--surface-3)); color: var(--grey); padding: 8px 15px; 
+    border-radius: 12px; cursor: pointer; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; transition: 0.2s;
+    box-shadow: var(--card-shadow); display: inline-block;
+  }
+  .file-input-label:hover { background: var(--grey); color: #000; transform: translateY(-2px); box-shadow: 0 5px 15px var(--grey-glow); }
+  .theme-btns { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .theme-btn { 
+    min-width: 96px !important; width: auto !important; padding: 8px 14px !important; font-size: 12px !important; margin: 0 !important; 
+    background: linear-gradient(145deg, var(--surface-2), var(--surface-3)); color: var(--grey); border-radius: 12px;
+    transition: 0.2s;
+  }
+  .theme-btn:hover { background: var(--grey); color: #000; transform: translateY(-2px); box-shadow: 0 5px 15px var(--grey-glow); }
+  .settings-lang-btn {
+    width: 70px !important; padding: 8px !important; font-size: 12px !important; margin: 0 !important;
+    background: linear-gradient(145deg, var(--surface-2), var(--surface-3)); color: var(--grey) !important; border-radius: 12px;
+    transition: 0.2s;
+  }
+  .settings-lang-btn:hover { background: var(--grey) !important; color: #000 !important; transform: translateY(-2px); box-shadow: 0 5px 15px var(--grey-glow) !important; }
+  .settings-lang-btn.active-lang { background: #666 !important; color: #fff !important; box-shadow: 0 0 18px rgba(255,255,255,0.12) !important; }
+
+  #notif-container { position: fixed; top: 20px; right: 20px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; }
+  .notif { padding: 15px 25px; border-radius: 12px; background: var(--surface-2); color: var(--text); border-left: 4px solid var(--orange); font-size: 14px; font-weight: bold; box-shadow: 0 10px 30px rgba(0,0,0,0.18); animation: slideIn 0.3s ease forwards; }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  .click-anim {
+    position: fixed;
+    color: #fff4e8;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    line-height: 1;
+    pointer-events: none;
+    animation: flyUpSoft 0.72s ease-out forwards;
+    text-shadow:
+      0 0 10px rgba(255, 152, 0, 0.35),
+      0 2px 10px rgba(0, 0, 0, 0.35);
+    z-index: 9999;
+    will-change: transform, opacity;
+  }
+  .level-banner {
+    position: fixed;
+    top: 72px;
+    left: 50%;
+    transform: translate(-50%, -16px) scale(0.94);
+    padding: 14px 28px;
+    border-radius: 18px;
+    background: linear-gradient(145deg, rgba(255, 152, 0, 0.18), rgba(255, 152, 0, 0.08));
+    border: 1px solid rgba(255, 152, 0, 0.28);
+    color: #fff2dd;
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-shadow: 0 0 16px rgba(255, 152, 0, 0.3);
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 4500;
+  }
+  .level-banner.show {
+    animation: levelBannerIn 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes levelBannerIn {
+    0% { opacity: 0; transform: translate(-50%, -18px) scale(0.92); }
+    18% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    78% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -12px) scale(0.98); }
+  }
+
+  @media (max-width: 1100px) {
+    .sidebar {
+      width: 290px;
+      padding: 28px 24px;
+    }
+    .btn-side {
+      width: 260px !important;
+      font-size: 17px !important;
+      padding: 18px !important;
+    }
+    .game-focus-area {
+      transform: scale(1.6);
+    }
+  }
+
+  @media (max-width: 780px), (pointer: coarse) and (max-width: 920px) {
+    html, body {
+      overflow: auto;
+      overscroll-behavior: none;
+    }
+    body {
+      -webkit-text-size-adjust: 100%;
+    }
+    .container {
+      min-height: 100dvh;
+      height: auto;
+      width: 100%;
+      padding: 12px;
+      box-sizing: border-box;
+      align-items: stretch;
+    }
+    .screen {
+      position: relative;
+      min-height: 100dvh;
+      height: auto;
+      justify-content: flex-start;
+      padding: 72px 0 24px;
+      box-sizing: border-box;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+    .show {
+      display: flex;
+    }
+    .sidebar {
+      position: relative;
+      top: auto;
+      left: auto;
+      bottom: auto;
+      width: 100%;
+      max-width: 100%;
+      padding: 14px 14px 8px;
+      margin-top: 56px;
+      background: linear-gradient(to bottom, rgba(10,10,10,0.78), rgba(10,10,10,0.16));
+      border-radius: 20px;
+      align-items: stretch;
+      gap: 8px;
+    }
+    body.light-theme .sidebar {
+      background: linear-gradient(to bottom, rgba(255,250,243,0.95), rgba(255,250,243,0.55));
+    }
+    .stat-item {
+      margin: 2px 0;
+      font-size: 12px;
+    }
+    .stat-item span {
+      font-size: 18px;
+    }
+    .level-container {
+      max-width: 100%;
+    }
+    .header-controls {
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      gap: 8px;
+      justify-content: flex-start;
+    }
+    .btn-menu {
+      padding: 12px 18px !important;
+      font-size: 14px !important;
+    }
+    .btn-tg {
+      position: relative;
+      top: auto;
+      left: auto;
+      width: calc(100% - 24px) !important;
+      max-width: none;
+      margin: 0 12px 10px !important;
+      white-space: normal;
+      line-height: 1.3;
+    }
+    .game-focus-area {
+      width: 100%;
+      margin-top: 18px;
+      transform: none;
+      padding: 14px 0 8px;
+    }
+    .stats {
+      margin-bottom: 12px;
+    }
+    .stats h2 {
+      font-size: 2rem;
+    }
+    .stats h3 {
+      font-size: 1rem;
+    }
+    #carrot {
+      width: min(38vw, 180px);
+      max-width: 180px;
+    }
+    .side-actions {
+      position: relative;
+      right: auto;
+      bottom: auto;
+      transform: none;
+      width: 100%;
+      margin-top: 10px;
+      padding: 0 2px 12px;
+      gap: 10px;
+    }
+    .btn-side {
+      width: 100% !important;
+      max-width: none;
+      font-size: 15px !important;
+      padding: 16px 14px !important;
+      border-radius: 18px !important;
+    }
+    .modal {
+      align-items: flex-end;
+    }
+    .modal-content {
+      width: 100%;
+      max-width: none;
+      max-height: 88dvh;
+      border-radius: 24px 24px 0 0;
+      padding: 18px 16px 22px;
+      margin: 0;
+    }
+    .tabs {
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+    }
+    .tab-btn {
+      font-size: 10px !important;
+      padding: 10px 8px;
+    }
+    button {
+      width: 100%;
+      max-width: none;
+      margin-left: 0;
+      margin-right: 0;
+    }
+    #fever-timer {
+      top: 12px;
+      width: calc(100% - 24px);
+      padding: 10px 14px;
+      font-size: 14px;
+      letter-spacing: 1px;
+      text-align: center;
+      box-sizing: border-box;
+    }
+    .level-banner {
+      top: 56px;
+      width: calc(100% - 28px);
+      text-align: center;
+      padding: 12px 16px;
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+    #golden-carrot {
+      width: 76px;
+      height: 76px;
+    }
+    #rabbit {
+      width: 64px;
+      height: 64px;
+    }
+  }
+  .gold-anim {
+    color: #ffe082;
+    text-shadow:
+      0 0 16px rgba(255, 215, 0, 0.55),
+      0 2px 12px rgba(0, 0, 0, 0.3);
+    font-size: 38px;
+  }
+  .rabbit-anim {
+    color: #c8ffd8;
+    text-shadow:
+      0 0 14px rgba(0, 255, 136, 0.45),
+      0 2px 10px rgba(0, 0, 0, 0.3);
+    font-size: 36px;
+  }
+  .luck-anim {
+    color: #d9ff9b;
+    text-shadow:
+      0 0 18px rgba(156, 255, 106, 0.55),
+      0 2px 10px rgba(0, 0, 0, 0.3);
+    font-size: 36px;
+  }
+  @keyframes flyUpSoft {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 8px) scale(0.9);
+    }
+    15% {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -120px) scale(1.03);
+    }
+  }
+</style>
+</head>
+
+<body>
+
+<audio id="bg-music" loop><source src="weightless.mp3" type="audio/mpeg"></audio>
+<div class="ambient-bg">
+  <div class="ambient-grid"></div>
+  <div class="ambient-noise"></div>
+</div>
+<div id="notif-container"></div>
+<div id="golden-carrot"></div> 
+<div id="rabbit"></div>
+<div id="fever-timer"><span id="lang-fever">ЗОЛОТАЯ ЛИХОРАДКА</span> <span id="fever-time">10</span></div> 
+<div id="level-banner" class="level-banner"></div>
+
+<div class="container">
+  
+  <div id="menu" class="screen show">
+    <button class="btn-tg" id="lang-tg" onclick="copyTgLink()">https://t.me/carrotclicker (Telegram канал)</button>
+    <div class="sidebar">
+        <div class="stat-item"><span id="side-level">0</span><label id="l-side-0">УРОВЕНЬ</label>
+          <div class="level-container">
+            <div class="progress-bg"><div id="level-bar" class="progress-fill"></div></div>
+            <div class="level-labels"><span id="xp-current">0</span><span id="xp-next">100</span></div>
+          </div>
+        </div>
+        <div class="stat-item"><span id="side-carrots">0</span><label id="l-side-1">МОРКОВОК</label></div>
+        <div class="stat-item"><span id="side-diamonds">0</span><label id="l-side-2">АЛМАЗОВ</label></div>
+        <div class="stat-item"><span id="side-cpc">1</span><label id="l-side-3">В КЛИК</label></div>
+        <div class="stat-item"><span id="side-mps">0</span><label id="l-side-4">В СЕКУНДУ</label></div>
+        <div class="stat-item"><span id="side-time">0с</span><label id="l-side-5">В ИГРЕ</label></div>
+    </div>
+    <h1 id="lang-title" style="color: var(--orange); font-size: 4rem; margin-bottom: 40px; text-shadow: 0 0 40px var(--orange-glow); font-weight: 900; text-align: center;">КЛИКЕР МОРКОВКИ 🥕</h1>
+    <div style="z-index: 100; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 460px;">
+        <button onclick="startGame()" id="lang-play">ИГРАТЬ</button>
+    </div>
+  </div>
+
+  <div id="game" class="screen">
+    <div class="header-controls">
+        <button onclick="backToMenu()" class="btn-menu" id="lang-menu">⬅ МЕНЮ</button>
+    </div>
+    <div class="side-actions">
+        <button onclick="toggleShop()" class="btn-side" id="lang-shop-btn">🛒 МАГАЗИН</button>
+        <button onclick="toggleBoosts()" class="btn-side btn-boosts-main" id="lang-boosts-btn">⚡ БУСТЫ</button>
+        <button onclick="togglePrestige()" class="btn-side btn-prestige" id="lang-prestige-btn">✨ ПЕРЕРОЖДЕНИЕ</button>
+        <button onclick="toggleAch()" class="btn-side btn-achievements" id="lang-ach-btn">🎖️ ДОСТИЖЕНИЯ</button>
+        <button onclick="toggleDailyBonus()" class="btn-side btn-daily" id="lang-daily-btn">🎁 ЕЖЕДНЕВНЫЙ БОНУС</button>
+        <button onclick="toggleSettings()" class="btn-side btn-settings" id="lang-settings-btn">⚙️ НАСТРОЙКИ</button>
+    </div>
+    <div class="game-focus-area">
+        <div class="stats">
+            <h2 id="carrots-val">0</h2>
+            <h3 id="diamonds-val">0 💎</h3>
+            <div class="info-row">
+                <span id="lang-info-click">+1/клик</span>
+                <span id="lang-info-auto">+0/сек</span>
+            </div>
+        </div>
+        <img id="carrot" src="https://i.yapx.ru/dMXug.png" draggable="false">
+    </div>
+  </div>
+</div>
+
+<div id="settings-modal" class="modal">
+    <div class="modal-content">
+        <h2 style="color:var(--grey); text-align:center; font-weight:900; margin-bottom:20px;" id="lang-settings-title">⚙️ НАСТРОЙКИ</h2>
+        <div class="settings-row">
+            <span class="settings-label" id="lang-settings-theme">ТЕМА</span>
+            <div class="theme-btns">
+                <button class="theme-btn" onclick="setTheme('dark')" id="theme-dark-btn">ТЁМНАЯ</button>
+                <button class="theme-btn" onclick="setTheme('light')" id="theme-light-btn">СВЕТЛАЯ</button>
+                <label class="file-input-label" id="photo-btn" for="bg-upload">📷 ФОТО</label>
+                <input type="file" id="bg-upload" hidden accept="image/*" onchange="uploadPhoto(event)">
+            </div>
+        </div>
+        <div class="settings-row">
+            <span class="settings-label" id="lang-settings-music">МУЗЫКА</span>
+            <button class="settings-btn" onclick="toggleMusic()" id="settings-music-btn">ВКЛ</button>
+        </div>
+        <div class="settings-row">
+            <span class="settings-label" id="lang-settings-language">ЯЗЫК</span>
+            <div class="theme-btns">
+                <button class="settings-lang-btn" onclick="setLang('ru')" id="settings-lang-ru">RU</button>
+                <button class="settings-lang-btn" onclick="setLang('en')" id="settings-lang-en">EN</button>
+            </div>
+        </div>
+        <div class="settings-row">
+            <span class="settings-label" id="lang-settings-reset">СБРОС ИГРЫ</span>
+            <button class="settings-btn" onclick="resetGameConfirm()" style="color:#ff6666;" id="settings-reset-btn">СБРОСИТЬ</button>
+        </div>
+        <button onclick="toggleSettings()" class="btn-close" id="lang-settings-close">ЗАКРЫТЬ</button>
+    </div>
+</div>
+
+<div id="shop-modal" class="modal">
+  <div class="modal-content">
+    <div class="tabs">
+        <button class="tab-btn active" id="tab-1-h" onclick="openTab(1)">АЛМАЗЫ</button>
+        <button class="tab-btn" id="tab-2-h" onclick="openTab(2)">УЛУЧШЕНИЯ</button>
+    </div>
+    <div id="tab-1" class="tab-panel active">
+        <div class="hint" id="lang-rate-ex">Курс: <span>100 🥕 = 1 💎</span></div>
+        <button onclick="buyDiamonds(25, 0.25)">25 🥕 → 0.25 💎</button>
+        <button onclick="buyDiamonds(100, 1)">100 🥕 → 1 💎</button>
+        <button onclick="buyDiamonds(500, 5)">500 🥕 → 5 💎</button>
+        <button onclick="buyDiamonds(10000, 100)">10000 🥕 → 100 💎</button>
+    </div>
+    <div id="tab-2" class="tab-panel">
+        <div class="hint" id="lang-rate-cl">Курс: <span id="hint-cl-scale">1.00x</span></div>
+        <button id="btn-up-cl-1" onclick="buyUpgrade('click', 1, 1)">+1 🥕 ЗА КЛИК (1 💎)</button>
+        <button id="btn-up-cl-5" onclick="buyUpgrade('click', 5, 5)">+5 🥕 ЗА КЛИК (5 💎)</button>
+        <button id="btn-up-cl-25" onclick="buyUpgrade('click', 25, 25)">+25 🥕 ЗА КЛИК (25 💎)</button>
+        <div class="hint" style="margin-top: 20px;" id="lang-rate-au">Курс: <span id="hint-au-scale">1.00x</span></div>
+        <button id="btn-up-au-1" onclick="buyUpgrade('auto', 1, 10)">+1 🥕 В СЕКУНДУ (10 💎)</button>
+        <button id="btn-up-au-5" onclick="buyUpgrade('auto', 5, 50)">+5 🥕 В СЕКУНДУ (50 💎)</button>
+        <button id="btn-up-au-20" onclick="buyUpgrade('auto', 20, 200)">+20 🥕 В СЕКУНДУ (200 💎)</button>
+    </div>
+    <button onclick="toggleShop()" class="btn-close" id="lang-close">ЗАКРЫТЬ</button>
+  </div>
+</div>
+
+<div id="boost-modal" class="modal">
+    <div class="modal-content">
+        <h2 style="color:#00ff88; text-align:center; font-weight:900;" id="lang-boost-title">⚡ БУСТЫ</h2>
+        <div class="hint" id="lang-boost-hint">Курс: <span id="hint-bst-scale">1.00x</span></div>
+        <div id="boost-list-main" style="width: 100%; margin-top: 15px;"></div>
+        <button onclick="toggleBoosts()" class="btn-close">ЗАКРЫТЬ</button>
+    </div>
+</div>
+
+<div id="prestige-modal" class="modal">
+    <div class="modal-content">
+      <h2 style="color:var(--purple); text-align:center; font-weight:900;" id="lang-pres-title">✨ ПЕРЕРОЖДЕНИЕ</h2>
+      <div class="hint" style="text-align:center; margin: 20px 0;" id="lang-pres-desc">Сброс всего прогресса взамен на <span style="color:var(--purple); display:inline;">УДВОЕННЫЙ КЛИК</span> навсегда.</div>
+      <div class="stat-item" style="text-align:center;"><label id="lang-pres-cost-label">СТОИМОСТЬ:</label><span id="pres-cost-val" style="color:var(--purple);">1,000,000 🥕</span></div>
+      <div class="stat-item" style="text-align:center; margin-bottom: 20px;"><label id="lang-pres-count-label">ПЕРЕРОЖДЕНИЙ:</label><span id="pres-count-val" style="color:var(--purple);">0</span></div>
+      <button onclick="doPrestige()" id="lang-pres-btn-confirm" class="btn-prestige" style="display: block; margin: 20px auto; width: 100%;">СДЕЛАТЬ ПЕРЕРОЖДЕНИЕ</button>
+      <button onclick="togglePrestige()" class="btn-close">ЗАКРЫТЬ</button>
+    </div>
+</div>
+
+<div id="ach-modal" class="modal">
+    <div class="modal-content">
+      <h2 style="color:var(--green); text-align:center; font-weight:900;" id="lang-ach-title">🎖️ ДОСТИЖЕНИЯ</h2>
+      <div id="ach-list" style="margin-top: 20px;"></div>
+      <button onclick="toggleAch()" class="btn-close">ЗАКРЫТЬ</button>
+    </div>
+</div>
+
+<div id="daily-modal" class="modal">
+    <div class="modal-content">
+      <h2 style="color:#ffcc00; text-align:center; font-weight:900;" id="lang-daily-title">🎁 ЕЖЕДНЕВНЫЙ БОНУС</h2>
+      <div class="daily-card">
+        <div class="daily-day" id="daily-day-value">ДЕНЬ 1</div>
+        <div class="daily-info" id="lang-daily-next-label">СЛЕДУЮЩИЙ БОНУС<strong id="daily-percent-value">10% от вашей моркови</strong></div>
+        <div class="daily-timer">
+          <div id="lang-daily-available">ДОСТУПЕН ЧЕРЕЗ</div>
+          <span id="daily-timer-value">00:00:00</span>
+        </div>
+      </div>
+      <button onclick="claimDailyBonus()" class="btn-daily-claim" id="lang-daily-claim-btn">ЗАБРАТЬ БОНУС</button>
+      <button onclick="toggleDailyBonus()" class="btn-close">ЗАКРЫТЬ</button>
+    </div>
+</div>
+
+<script>
+let state = { 
+    carrots: 0, diamonds: 0, cpc: 1, mps: 0, lang: 'ru', 
+    clCount: 0, auCount: 0, totalTimeSec: 0, isFever: false,
+    level: 0, totalClicks: 0, musicOn: true,
+    prestige: 0, achievements: [],
+    clScale: 1.0, auScale: 1.0, bstScale: 1.0,
+    boostCooldowns: {},
+    activeBoosts: {},
+    theme: 'dark', customBg: null,
+    lastDailyBonus: 0, dailyStreak: 0,
+    lastSavedAt: 0
+};
+
+const STORAGE_KEY = 'carrot_gold_rush_final';
+const BG_STORAGE_KEY = 'carrot_gold_rush_final_custom_bg';
+const antiClickerState = {
+    samples: [],
+    suspicion: 0,
+    blockedUntil: 0,
+    lastWarningAt: 0
+};
+
+const i18n = {
+    ru: { 
+        title: "КЛИКЕР МОРКОВКИ 🥕", play: "ИГРАТЬ", menu: "⬅ МЕНЮ", shop: "🛒 МАГАЗИН", close: "ЗАКРЫТЬ", 
+        t1: "АЛМАЗЫ", t2: "УЛУЧШЕНИЯ", bTitle: "⚡ БУСТЫ", bBtn: "⚡ БУСТЫ", rateEx: "Курс: <span>100 🥕 = 1 💎</span>", 
+        rateCl: "Курс: ", rateAu: "Курс: ", 
+        buyOk: "Покупка удалась! ✅", noCar: "Мало моркови! ❌", noDia: "Мало алмазов! ❌", 
+        clInf: "/клик", auInf: "/сек", upClick: "🥕 ЗА КЛИК", upAuto: "🥕 В СЕКУНДУ", s0: "УРОВЕНЬ", s1: "МОРКОВОК", s2: "АЛМАЗОВ", 
+        s3: "В КЛИК", s4: "В СЕКУНДУ", s5: "В ИГРЕ", fever: "ЗОЛОТАЯ ЛИХОРАДКА",
+        lvlReach: "Вы достигли уровня", lvlBanner: "УРОВЕНЬ", rabbitCatch: "Кролик пойман! +2% 🐰",
+        presBtn: "✨ ПЕРЕРОЖДЕНИЕ", presTitle: "✨ ПЕРЕРОЖДЕНИЕ",
+        presDesc: "Сброс всего прогресса взамен на <span style='color:var(--purple); display:inline;'>УДВОЕННЫЙ КЛИК</span> навсегда.",
+        presCost: "СТОИМОСТЬ:", presCount: "ПЕРЕРОЖДЕНИЙ:", presConfirm: "СДЕЛАТЬ ПЕРЕРОЖДЕНИЕ",
+        presSuccess: "Мир переродился! Мощь растет... ✨", presFail: "Нужно больше моркови для перерождения! ❌",
+        xpLabel: "кликов", tgCopied: "Ссылка скопирована в буфер! 📎",
+        tgLabel: "https://t.me/carrotclicker (Телеграм канал)",
+        achBtn: "🎖️ ДОСТИЖЕНИЯ", achTitle: "🎖️ ДОСТИЖЕНИЯ", achGet: "Награда:", achDone: "ВЫПОЛНЕНО", achTake: "ЗАБРАТЬ", achClaimed: "Достижение выполнено! 🎖️",
+        dailyBtn: "🎁 ЕЖЕДНЕВНЫЙ БОНУС", dailyTitle: "🎁 ЕЖЕДНЕВНЫЙ БОНУС", dailyDay: "ДЕНЬ", dailyOfCarrots: "от моркови",
+        dailyClaim: "ЗАБРАТЬ БОНУС", dailyAvailable: "ДОСТУПЕН ЧЕРЕЗ", dailyClaimed: "Бонус получен! +{amount} моркови!", dailyNext: "СЛЕДУЮЩИЙ БОНУС",
+        b1: "Морковный ливень", b1d: "MPS x5 на 30 сек.",
+        b2: "Заячий магнит", b2d: "Кролик в 3 раза чаще (2 мин.)",
+        b3: "Алмазная пыль", b3d: "Лихорадка дает x5 вместо x2",
+        b4: "Мега-сбор", b4d: "Мгновенно доход за 10 минут",
+        b5: "Удача фермера", b5d: "10% шанс на 0.1💎 при клике (60с)",
+        bWait: "Кулдаун:", bAct: "Активен!", bReady: "ГОТОВ",
+        settingsBtn: "⚙️ НАСТРОЙКИ", settingsTitle: "⚙️ НАСТРОЙКИ", settingsTheme: "ТЕМА", settingsMusic: "МУЗЫКА", settingsLanguage: "ЯЗЫК", settingsReset: "СБРОС ИГРЫ", settingsClose: "ЗАКРЫТЬ",
+        resetConfirm: "Игра сброшена! Страница перезагрузится.", darkText: "ТЁМНАЯ", lightText: "СВЕТЛАЯ", photoText: "📷 ФОТО",
+        antiClickWarn: "Слишком ровные клики. Автокликер временно отключен.",
+        resetConfirmMsg: "⚠️ ВСЕ ДАННЫЕ БУДУТ УДАЛЕНЫ! Сброс через 2 секунды..."
+    },
+    en: { 
+        title: "CARROT CLICKER 🥕", play: "PLAY", menu: "⬅ MENU", shop: "SHOP", close: "CLOSE", 
+        t1: "DIAMONDS", t2: "UPGRADES", bTitle: "⚡ BOOSTS", bBtn: "⚡ BOOSTS", rateEx: "Rate: <span>100 🥕 = 1 💎</span>", 
+        rateCl: "Rate: ", rateAu: "Rate: ", 
+        buyOk: "Success! ✅", noCar: "Need carrots! ❌", noDia: "Need diamonds! ❌", 
+        clInf: "/click", auInf: "/sec", upClick: "🥕 PER CLICK", upAuto: "🥕 PER SECOND", s0: "LEVEL", s1: "TOTAL CARROTS", s2: "TOTAL DIAMONDS", 
+        s3: "PER CLICK", s4: "PER SECOND", s5: "TIME PLAYED", fever: "GOLD RUSH",
+        lvlReach: "You reached level", lvlBanner: "LEVEL", rabbitCatch: "Rabbit caught! +2% 🐰",
+        presBtn: "✨ PRESTIGE", presTitle: "✨ PRESTIGE",
+        presDesc: "Reset all progress for <span style='color:var(--purple); display:inline;'>DOUBLE CLICK POWER</span> forever.",
+        presCost: "COST:", presCount: "PRESTIGES:", presConfirm: "DO PRESTIGE",
+        presSuccess: "The world reborn! Power grows... ✨", presFail: "Need more carrots to prestige! ❌",
+        xpLabel: "clicks", tgCopied: "Link copied to clipboard! 📎",
+        tgLabel: "https://t.me/carrotclicker (Telegram channel)",
+        achBtn: "🎖️ ACHIEVEMENTS", achTitle: "🎖️ ACHIEVEMENTS", achGet: "Reward:", achDone: "DONE", achTake: "CLAIM", achClaimed: "Achievement reached! 🎖️",
+        dailyBtn: "🎁 DAILY BONUS", dailyTitle: "🎁 DAILY BONUS", dailyDay: "DAY", dailyOfCarrots: "of carrots",
+        dailyClaim: "CLAIM BONUS", dailyAvailable: "AVAILABLE IN", dailyClaimed: "Bonus claimed! +{amount} carrots!", dailyNext: "NEXT BONUS",
+        b1: "Carrot Rain", b1d: "MPS x5 for 30 sec.",
+        b2: "Rabbit Magnet", b2d: "Rabbit 3x more often (2 min.)",
+        b3: "Diamond Dust", b3d: "Fever is x5 instead of x2",
+        b4: "Mega Harvest", b4d: "Instant 10 min income",
+        b5: "Farmer's Luck", b5d: "10% chance for 0.1💎 on click (60s)",
+        bWait: "Wait:", bAct: "Active!", bReady: "READY",
+        settingsBtn: "⚙️ SETTINGS", settingsTitle: "⚙️ SETTINGS", settingsTheme: "THEME", settingsMusic: "MUSIC", settingsLanguage: "LANGUAGE", settingsReset: "RESET GAME", settingsClose: "CLOSE",
+        resetConfirm: "Game reset! Page will reload.", darkText: "DARK", lightText: "LIGHT", photoText: "📷 PHOTO",
+        antiClickWarn: "Clicks are too consistent. Auto clicker is temporarily disabled.",
+        resetConfirmMsg: "⚠️ ALL PROGRESS WILL BE LOST! Reset in 2 seconds..."
+    }
+};
+
+const boostData = [
+    { id: 'rain', base: 15, duration: 30 },
+    { id: 'magnet', base: 25, duration: 120 },
+    { id: 'dust', base: 40, duration: 60 },
+    { id: 'harvest', base: 60, duration: 0 },
+    { id: 'luck', base: 100, duration: 60 }
+];
+
+const achievementsList = [
+    { id: 'pr1', req: 1, type: 'prestige', reward: 1000, ru: "Первая жизнь: 1 Перерождение", en: "First Life: 1 Prestige" },
+    { id: 'lv1', req: 5, type: 'level', reward: 50, ru: "Опытный: 5 Уровень", en: "Experienced: Level 5" },
+    { id: 'pr2', req: 5, type: 'prestige', reward: 5000, ru: "Легенда: 5 Перерождений", en: "Legend: 5 Prestiges" },
+    { id: 'lv2', req: 15, type: 'level', reward: 300, ru: "Мастер: 15 Уровень", en: "Master: Level 15" },
+    { id: 'cl1', req: 500, type: 'clicks', reward: 20, ru: "Кликер: 500 кликов", en: "Clicker: 500 clicks" },
+    { id: 'c1', req: 1000, type: 'carrots', reward: 10, ru: "Новичок: 1,000 моркови", en: "Novice: 1,000 carrots" },
+    { id: 'tm1', req: 3600, type: 'time', reward: 100, ru: "Задрот: 1 час в игре", en: "Addict: 1 hour in game" },
+    { id: 'cl2', req: 5000, type: 'clicks', reward: 200, ru: "Марафонец: 5,000 кликов", en: "Marathon: 5,000 clicks" },
+    { id: 'c2', req: 100000, type: 'carrots', reward: 100, ru: "Фермер: 100,000 моркови", en: "Farmer: 100,000 carrots" },
+    { id: 'c3', req: 1000000, type: 'carrots', reward: 500, ru: "Миллионер: 1M моркови", en: "Millionaire: 1M carrots" }
+].sort((a,b) => a.req - b.req);
+
+let feverTimeout;
+let rabbitMoveInterval;
+let rabbitLifeTimeout;
+
+const music = document.getElementById('bg-music');
+music.volume = 0.3;
+
+const displayState = {
+    carrots: 0,
+    diamonds: 0,
+    sideCarrots: 0,
+    sideDiamonds: 0,
+    sideLevel: 0,
+    progress: 0
+};
+let uiAnimationFrame = null;
+let shineTimeout = null;
+let carrotFlashTimeout = null;
+let carrotReleaseTimeout = null;
+let carrotIdleResumeTimeout = null;
+
+function f(n) { return Math.floor(n).toLocaleString(); }
+function formatValue(n) { const rounded = Math.round(n * 100) / 100; return Number.isInteger(rounded) ? rounded.toLocaleString() : rounded.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+function getTargetClicks(lvl) { return 100 * Math.pow(5, lvl); }
+function getPrestigeCost() { return 1000000 * Math.pow(2, state.prestige); }
+function getDailyBonusPercent() {
+    if (state.dailyStreak >= 14) return 20;
+    if (state.dailyStreak >= 7) return 15;
+    return 10;
+}
+function getDailyBonusAmount() { return Math.max(100, Math.floor(state.carrots * (getDailyBonusPercent() / 100))); }
+function canClaimDailyBonus() { return !state.lastDailyBonus || (Date.now() - state.lastDailyBonus) >= 24 * 60 * 60 * 1000; }
+function getDailyBonusRemainingMs() { return Math.max(0, (state.lastDailyBonus + 24 * 60 * 60 * 1000) - Date.now()); }
+function formatCountdown(ms) {
+    const totalSeconds = Math.ceil(ms / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    return [hours, minutes, seconds].map(v => String(Math.max(0, v)).padStart(2, '0')).join(':');
+}
+
+function formatTime(totalSeconds) {
+    const hours = Math.floor(totalSeconds / 3600); const minutes = Math.floor((totalSeconds % 3600) / 60); const seconds = totalSeconds % 60;
+    if (hours > 0) return `${hours}ч ${minutes}м`; else if (minutes > 0) return `${minutes}м ${seconds}с`; else return `${seconds}с`;
+}
+
+function copyTgLink() {
+    navigator.clipboard.writeText("https://t.me/carrotclicker").then(() => {
+        notify(i18n[state.lang].tgCopied, 'success');
+        playSound(1000, 0.2);
+    });
+}
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(freq, duration) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    g.gain.setValueAtTime(0.04, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.start(); osc.stop(audioCtx.currentTime + duration);
+}
+
+function notify(text, type) {
+    const container = document.getElementById('notif-container');
+    const n = document.createElement('div'); n.className = 'notif'; n.innerText = text;
+    if(type === 'error') n.style.borderLeftColor = 'var(--error)';
+    if(type === 'prestige') n.style.borderLeftColor = 'var(--purple)';
+    if(type === 'success') n.style.borderLeftColor = 'var(--green)';
+    if(type === 'daily') { n.style.borderLeftColor = '#ffcc00'; n.style.color = '#ffcc00'; }
+    container.appendChild(n);
+    setTimeout(() => { n.style.opacity = '0'; setTimeout(() => n.remove(), 500); }, 2500);
+}
+
+function animateValue(current, target, speed = 0.18) {
+    const delta = target - current;
+    if (Math.abs(delta) < 0.5) return target;
+    return current + (delta * speed);
+}
+
+function animateHudValues(targets) {
+    displayState.carrots = animateValue(displayState.carrots, targets.carrots, 0.22);
+    displayState.diamonds = animateValue(displayState.diamonds, targets.diamonds, 0.2);
+    displayState.sideCarrots = animateValue(displayState.sideCarrots, targets.sideCarrots, 0.2);
+    displayState.sideDiamonds = animateValue(displayState.sideDiamonds, targets.sideDiamonds, 0.2);
+    displayState.sideLevel = animateValue(displayState.sideLevel, targets.sideLevel, 0.28);
+    displayState.progress = animateValue(displayState.progress, targets.progress, 0.16);
+
+    document.getElementById('carrots-val').innerText = f(displayState.carrots);
+    document.getElementById('diamonds-val').innerText = `${formatValue(displayState.diamonds)} 💎`;
+    document.getElementById('side-carrots').innerText = f(displayState.sideCarrots);
+    document.getElementById('side-diamonds').innerText = formatValue(displayState.sideDiamonds);
+    document.getElementById('side-level').innerText = Math.round(displayState.sideLevel);
+    document.getElementById('level-bar').style.width = `${Math.min(displayState.progress, 100)}%`;
+
+    const settled =
+        Math.abs(displayState.carrots - targets.carrots) < 0.5 &&
+        Math.abs(displayState.diamonds - targets.diamonds) < 0.05 &&
+        Math.abs(displayState.sideCarrots - targets.sideCarrots) < 0.5 &&
+        Math.abs(displayState.sideDiamonds - targets.sideDiamonds) < 0.05 &&
+        Math.abs(displayState.sideLevel - targets.sideLevel) < 0.1 &&
+        Math.abs(displayState.progress - targets.progress) < 0.2;
+
+    if (!settled) {
+        uiAnimationFrame = requestAnimationFrame(() => animateHudValues(targets));
+    } else {
+        displayState.carrots = targets.carrots;
+        displayState.diamonds = targets.diamonds;
+        displayState.sideCarrots = targets.sideCarrots;
+        displayState.sideDiamonds = targets.sideDiamonds;
+        displayState.sideLevel = targets.sideLevel;
+        displayState.progress = targets.progress;
+        document.getElementById('carrots-val').innerText = f(targets.carrots);
+        document.getElementById('diamonds-val').innerText = `${formatValue(targets.diamonds)} 💎`;
+        document.getElementById('side-carrots').innerText = f(targets.sideCarrots);
+        document.getElementById('side-diamonds').innerText = formatValue(targets.sideDiamonds);
+        document.getElementById('side-level').innerText = targets.sideLevel;
+        document.getElementById('level-bar').style.width = `${Math.min(targets.progress, 100)}%`;
+        uiAnimationFrame = null;
+    }
+}
+
+function syncDisplayState(force = false) {
+    const nextTarget = getTargetClicks(state.level);
+    const prevTarget = state.level > 0 ? getTargetClicks(state.level - 1) : 0;
+    const progressBase = nextTarget - prevTarget;
+    const progress = progressBase > 0 ? ((state.totalClicks - prevTarget) / progressBase) * 100 : 0;
+    const targets = {
+        carrots: state.carrots,
+        diamonds: state.diamonds,
+        sideCarrots: state.carrots,
+        sideDiamonds: state.diamonds,
+        sideLevel: state.level,
+        progress: Math.max(0, Math.min(progress, 100))
+    };
+
+    if (force) {
+        if (uiAnimationFrame) cancelAnimationFrame(uiAnimationFrame);
+        uiAnimationFrame = null;
+        displayState.carrots = targets.carrots;
+        displayState.diamonds = targets.diamonds;
+        displayState.sideCarrots = targets.sideCarrots;
+        displayState.sideDiamonds = targets.sideDiamonds;
+        displayState.sideLevel = targets.sideLevel;
+        displayState.progress = targets.progress;
+        document.getElementById('carrots-val').innerText = f(targets.carrots);
+        document.getElementById('diamonds-val').innerText = `${formatValue(targets.diamonds)} 💎`;
+        document.getElementById('side-carrots').innerText = f(targets.sideCarrots);
+        document.getElementById('side-diamonds').innerText = formatValue(targets.sideDiamonds);
+        document.getElementById('side-level').innerText = targets.sideLevel;
+        document.getElementById('level-bar').style.width = `${targets.progress}%`;
+        return;
+    }
+
+    if (uiAnimationFrame) cancelAnimationFrame(uiAnimationFrame);
+    uiAnimationFrame = requestAnimationFrame(() => animateHudValues(targets));
+}
+
+function scheduleCarrotShine() {
+    clearTimeout(shineTimeout);
+    const carrotEl = document.getElementById('carrot');
+    shineTimeout = setTimeout(() => {
+        if (!document.getElementById('game').classList.contains('show') || carrotEl.style.animation === 'none') {
+            scheduleCarrotShine();
+            return;
+        }
+        carrotEl.classList.add('idle-shine');
+        setTimeout(() => carrotEl.classList.remove('idle-shine'), 850);
+        scheduleCarrotShine();
+    }, 5000 + Math.random() * 4000);
+}
+
+function showLevelBanner(level) {
+    const banner = document.getElementById('level-banner');
+    banner.textContent = `${i18n[state.lang].lvlBanner} ${level}`;
+    banner.classList.remove('show');
+    void banner.offsetWidth;
+    banner.classList.add('show');
+}
+
+function getAverage(values) {
+    if (!values.length) return 0;
+    return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function getStdDev(values, average) {
+    if (!values.length) return 0;
+    const variance = values.reduce((sum, value) => sum + Math.pow(value - average, 2), 0) / values.length;
+    return Math.sqrt(variance);
+}
+
+function isAutoClickPattern(event) {
+    const now = performance.now();
+    antiClickerState.samples.push({ time: now, x: event.clientX, y: event.clientY });
+    if (antiClickerState.samples.length > 30) antiClickerState.samples.shift();
+
+    const samples = antiClickerState.samples;
+    if (samples.length < 18) {
+        antiClickerState.suspicion = Math.max(0, antiClickerState.suspicion - 0.15);
+        return false;
+    }
+
+    const first = samples[0];
+    const last = samples[samples.length - 1];
+    const duration = last.time - first.time;
+    if (duration < 1400) return false;
+
+    const intervals = [];
+    for (let i = 1; i < samples.length; i++) intervals.push(samples[i].time - samples[i - 1].time);
+
+    const avgInterval = getAverage(intervals);
+    const intervalStdDev = getStdDev(intervals, avgInterval);
+    const cps = intervals.length / (duration / 1000);
+    const xSpread = Math.max(...samples.map(sample => sample.x)) - Math.min(...samples.map(sample => sample.x));
+    const ySpread = Math.max(...samples.map(sample => sample.y)) - Math.min(...samples.map(sample => sample.y));
+
+    const suspiciousPattern =
+        cps > 13 &&
+        avgInterval < 85 &&
+        intervalStdDev < 6 &&
+        xSpread < 8 &&
+        ySpread < 8;
+
+    const verySuspiciousPattern =
+        cps > 10 &&
+        avgInterval < 110 &&
+        intervalStdDev < 3 &&
+        xSpread < 4 &&
+        ySpread < 4 &&
+        samples.length >= 24;
+
+    if (suspiciousPattern || verySuspiciousPattern) antiClickerState.suspicion += verySuspiciousPattern ? 1.5 : 1;
+    else antiClickerState.suspicion = Math.max(0, antiClickerState.suspicion - 0.35);
+
+    if (antiClickerState.suspicion >= 3) {
+        antiClickerState.blockedUntil = Date.now() + 8000;
+        antiClickerState.suspicion = 0;
+        antiClickerState.samples = [];
+        return true;
+    }
+
+    return false;
+}
+
+function isClickBlocked(event) {
+    const now = Date.now();
+    if (antiClickerState.blockedUntil > now) {
+        if (now - antiClickerState.lastWarningAt > 2500) {
+            notify(i18n[state.lang].antiClickWarn, 'error');
+            antiClickerState.lastWarningAt = now;
+        }
+        return true;
+    }
+
+    if (isAutoClickPattern(event)) {
+        notify(i18n[state.lang].antiClickWarn, 'error');
+        antiClickerState.lastWarningAt = now;
+        return true;
+    }
+
+    return false;
+}
+
+function applyTheme() {
+    document.body.classList.toggle('light-theme', state.theme === 'light');
+    if(state.customBg && state.theme === 'custom') document.body.style.backgroundImage = `url(${state.customBg})`;
+    else document.body.style.backgroundImage = '';
+}
+
+function setTheme(theme) { state.theme = theme; if(theme !== 'custom') state.customBg = null; applyTheme(); updateUI(); save(); }
+function uploadPhoto(event) {
+    const file = event.target.files[0];
+    if(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) { state.customBg = e.target.result; state.theme = 'custom'; applyTheme(); updateUI(); save(); };
+        reader.readAsDataURL(file);
+    }
+}
+
+function resetGameConfirm() {
+    notify(i18n[state.lang].resetConfirmMsg, 'error');
+    setTimeout(() => {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(BG_STORAGE_KEY);
+        notify(i18n[state.lang].resetConfirm, 'success');
+        setTimeout(() => location.reload(), 500);
+    }, 2000);
+}
+
+function toggleMusic() { state.musicOn = !state.musicOn; if (state.musicOn) music.play().catch(e => {}); else music.pause(); updateUI(); save(); }
+function toggleSettings() { document.getElementById('settings-modal').classList.toggle('active'); }
+
+function updateUI() {
+    const t = i18n[state.lang];
+    const prestigeMult = Math.pow(2, state.prestige);
+    let mpsMult = state.activeBoosts['rain'] > Date.now() ? 5 : 1;
+    let feverPower = state.activeBoosts['dust'] > Date.now() ? 5 : 2;
+    let currentCpc = state.isFever ? (state.cpc * prestigeMult) * feverPower : (state.cpc * prestigeMult);
+    let currentMps = state.mps * mpsMult;
+
+    document.getElementById('lang-info-click').innerText = `+${f(currentCpc)}${t.clInf}`;
+    document.getElementById('lang-info-auto').innerText = `+${f(currentMps)}${t.auInf}`;
+    document.getElementById('carrot').classList.toggle('fever', state.isFever);
+    document.getElementById('lang-title').innerText = t.title; document.getElementById('lang-play').innerText = t.play;
+    document.getElementById('lang-menu').innerText = t.menu; document.getElementById('lang-shop-btn').innerText = t.shop;
+    document.getElementById('lang-boosts-btn').innerText = t.bBtn; document.getElementById('lang-boost-title').innerText = t.bTitle;
+    document.getElementById('lang-fever').innerText = t.fever;
+    document.getElementById('l-side-0').innerText = t.s0; document.getElementById('l-side-1').innerText = t.s1;
+    document.getElementById('l-side-2').innerText = t.s2; document.getElementById('l-side-3').innerText = t.s3;
+    document.getElementById('l-side-4').innerText = t.s4; document.getElementById('l-side-5').innerText = t.s5;
+    document.getElementById('lang-tg').innerText = t.tgLabel;
+    document.getElementById('lang-prestige-btn').innerText = t.presBtn;
+    document.getElementById('lang-ach-btn').innerText = t.achBtn;
+    document.getElementById('lang-ach-title').innerText = t.achTitle;
+    document.getElementById('lang-daily-btn').innerText = t.dailyBtn;
+    document.getElementById('lang-daily-title').innerText = t.dailyTitle;
+    document.getElementById('lang-settings-btn').innerText = t.settingsBtn;
+    document.getElementById('lang-settings-title').innerText = t.settingsTitle;
+    document.getElementById('lang-settings-theme').innerText = t.settingsTheme;
+    document.getElementById('lang-settings-music').innerText = t.settingsMusic;
+    document.getElementById('lang-settings-language').innerText = t.settingsLanguage;
+    document.getElementById('lang-settings-reset').innerText = t.settingsReset;
+    document.getElementById('lang-settings-close').innerText = t.settingsClose;
+    document.getElementById('theme-dark-btn').innerText = t.darkText;
+    document.getElementById('theme-light-btn').innerText = t.lightText;
+    document.getElementById('photo-btn').innerHTML = t.photoText;
+    document.getElementById('settings-lang-ru').classList.toggle('active-lang', state.lang === 'ru');
+    document.getElementById('settings-lang-en').classList.toggle('active-lang', state.lang === 'en');
+    document.getElementById('tab-1-h').innerText = t.t1;
+    document.getElementById('tab-2-h').innerText = t.t2;
+    document.getElementById('lang-close').innerText = t.close;
+    document.getElementById('lang-pres-title').innerText = t.presTitle;
+    document.getElementById('lang-pres-desc').innerHTML = t.presDesc;
+    document.getElementById('lang-pres-cost-label').innerText = t.presCost;
+    document.getElementById('lang-pres-count-label').innerText = t.presCount;
+    document.getElementById('lang-pres-btn-confirm').innerText = t.presConfirm;
+    document.querySelectorAll('.btn-close').forEach(btn => { if(btn.id !== 'prestige-close') btn.innerText = t.close; });
+    const dailyDay = Math.max(1, state.dailyStreak);
+    const dailyPercent = getDailyBonusPercent();
+    const dailyAmount = getDailyBonusAmount();
+    const canClaimDaily = canClaimDailyBonus();
+    document.getElementById('daily-day-value').innerText = `${t.dailyDay} ${dailyDay}`;
+    document.getElementById('lang-daily-next-label').childNodes[0].textContent = t.dailyNext;
+    document.getElementById('daily-percent-value').innerText = `${dailyPercent}% ${t.dailyOfCarrots}`;
+    document.getElementById('lang-daily-available').innerText = t.dailyAvailable;
+    document.getElementById('daily-timer-value').innerText = canClaimDaily ? '00:00:00' : formatCountdown(getDailyBonusRemainingMs());
+    document.getElementById('lang-daily-claim-btn').innerText = canClaimDaily ? `${t.dailyClaim} +${f(dailyAmount)} 🥕` : t.dailyClaim;
+    
+    document.getElementById('pres-cost-val').innerText = f(getPrestigeCost()) + " 🥕";
+    document.getElementById('pres-count-val').innerText = state.prestige;
+    document.getElementById('hint-cl-scale').innerText = state.clScale.toFixed(2) + "x";
+    document.getElementById('hint-au-scale').innerText = state.auScale.toFixed(2) + "x";
+    document.getElementById('hint-bst-scale').innerText = state.bstScale.toFixed(2) + "x";
+    
+    document.getElementById('btn-up-cl-1').innerText = `+1 ${t.upClick} (${formatValue(1 * state.clScale)} 💎)`;
+    document.getElementById('btn-up-cl-5').innerText = `+5 ${t.upClick} (${formatValue(5 * state.clScale)} 💎)`;
+    document.getElementById('btn-up-cl-25').innerText = `+25 ${t.upClick} (${formatValue(25 * state.clScale)} 💎)`;
+    document.getElementById('btn-up-au-1').innerText = `+1 ${t.upAuto} (${formatValue(10 * state.auScale)} 💎)`;
+    document.getElementById('btn-up-au-5').innerText = `+5 ${t.upAuto} (${formatValue(50 * state.auScale)} 💎)`;
+    document.getElementById('btn-up-au-20').innerText = `+20 ${t.upAuto} (${formatValue(200 * state.auScale)} 💎)`;
+
+    const nextTarget = getTargetClicks(state.level);
+    document.getElementById('xp-current').innerText = f(state.totalClicks) + " " + t.xpLabel;
+    document.getElementById('xp-next').innerText = f(nextTarget) + " " + t.xpLabel;
+    document.getElementById('side-cpc').innerText = f(state.cpc * prestigeMult);
+    document.getElementById('side-mps').innerText = f(currentMps);
+    document.getElementById('side-time').innerText = state.lang === 'en' ? (() => { const h=Math.floor(state.totalTimeSec/3600), m=Math.floor((state.totalTimeSec%3600)/60), s=state.totalTimeSec%60; return h>0?`${h}h ${m}m`:m>0?`${m}m ${s}s`:`${s}s`; })() : formatTime(state.totalTimeSec);
+    
+    document.getElementById('settings-music-btn').innerText = state.lang === 'en' ? (state.musicOn ? 'ON' : 'OFF') : (state.musicOn ? 'ВКЛ' : 'ВЫКЛ');
+    checkAchProgress();
+    renderBoosts();
+    renderAchievements();
+    syncDisplayState();
+}
+
+function renderBoosts() {
+    const container = document.getElementById('boost-list-main');
+    const t = i18n[state.lang];
+    if (!container) return;
+    container.innerHTML = '';
+    boostData.forEach((b, index) => {
+        const item = document.createElement('div');
+        item.className = 'ach-item';
+        const cost = Math.floor(b.base * state.bstScale);
+        const cooldown = state.boostCooldowns[b.id] || 0;
+        const activeUntil = state.activeBoosts[b.id] || 0;
+        const now = Date.now();
+        let statusText = `${cost} 💎`, isDisabled = false;
+        if (now < activeUntil) { statusText = t.bAct; isDisabled = true; }
+        else if (now < cooldown) { const left = Math.ceil((cooldown - now) / 1000); statusText = `${t.bWait} ${left}s`; isDisabled = true; }
+        item.innerHTML = `<div style="font-weight:900; color:#00ff88">${t['b'+(index+1)]}</div><div style="font-size:10px; color:var(--text-dim)">${t['b'+(index+1)+'d']}</div><button class="btn-boost-item" onclick="activateBoost('${b.id}', ${cost})" ${isDisabled ? 'disabled' : ''}>${statusText}</button>`;
+        container.appendChild(item);
+    });
+}
+
+function activateBoost(id, cost) {
+    if (state.diamonds >= cost) {
+        state.diamonds -= cost;
+        state.bstScale += 0.25;
+        const b = boostData.find(x => x.id === id);
+        if (id === 'harvest') {
+            const income = (state.mps * 600);
+            state.carrots += income;
+            notify(`+${f(income)} 🥕!`, 'success');
+        } else {
+            state.activeBoosts[id] = Date.now() + (b.duration * 1000);
+            notify(`${i18n[state.lang].buyOk} ⚡`, 'success');
+        }
+        state.boostCooldowns[id] = Date.now() + (5 * 60 * 1000);
+        playSound(1100, 0.4);
+        updateUI();
+        save();
+    } else notify(i18n[state.lang].noDia, 'error');
+}
+
+function buyUpgrade(type, amount, baseCost) {
+    const scale = (type === 'click' ? state.clScale : state.auScale);
+    let currentCost = baseCost * scale;
+    if(state.diamonds >= currentCost) {
+        state.diamonds -= currentCost;
+        if(type === 'click') { state.cpc += amount; state.clScale += 0.25; } 
+        else { state.mps += amount; state.auScale += 0.25; }
+        notify(i18n[state.lang].buyOk, 'success'); updateUI(); save(); 
+    } else notify(i18n[state.lang].noDia, 'error');
+}
+
+function buyDiamonds(cost, amount) {
+    if(state.carrots >= cost) { state.carrots -= cost; state.diamonds += amount; notify(i18n[state.lang].buyOk, 'success'); updateUI(); save(); }
+    else notify(i18n[state.lang].noCar, 'error');
+}
+
+function checkAchProgress() {
+    achievementsList.forEach(ach => {
+        if (!state.achievements.includes(ach.id)) {
+            let current = 0;
+            if (ach.type === 'carrots') current = state.carrots;
+            else if (ach.type === 'clicks') current = state.totalClicks;
+            else if (ach.type === 'level') current = state.level;
+            else if (ach.type === 'prestige') current = state.prestige;
+            else if (ach.type === 'time') current = state.totalTimeSec;
+            if (current >= ach.req) {
+                state.achievements.push(ach.id);
+                state.diamonds += ach.reward;
+                notify(i18n[state.lang].achClaimed + " +" + ach.reward + " 💎", 'success');
+                playSound(1100, 0.4);
+                renderAchievements();
+            }
+        }
+    });
+}
+
+function renderAchievements() {
+    const list = document.getElementById('ach-list');
+    const t = i18n[state.lang];
+    if(!list) return;
+    list.innerHTML = '';
+    achievementsList.forEach(ach => {
+        const isDone = state.achievements.includes(ach.id);
+        const item = document.createElement('div');
+        item.className = 'ach-item';
+        item.innerHTML = `<div style="font-weight:900; color:${isDone ? 'var(--green)' : '#fff'}">${state.lang === 'ru' ? ach.ru : ach.en}</div><div style="font-size:10px; color:var(--text-dim)">${t.achGet} ${ach.reward} 💎</div><button class="${isDone ? 'done' : ''}">${isDone ? t.achDone : '???'}</button>`;
+        list.appendChild(item);
+    });
+}
+
+function animateCarrotClick(event, isCritical) {
+    const carrotEl = document.getElementById('carrot');
+    const tilt = ((Math.random() * 4) - 2).toFixed(2) + 'deg';
+    clearTimeout(carrotFlashTimeout);
+    clearTimeout(carrotReleaseTimeout);
+    clearTimeout(carrotIdleResumeTimeout);
+
+    carrotEl.classList.remove('idle-shine');
+    carrotEl.style.animation = 'none';
+    carrotEl.style.transform = `scale(0.92) rotate(${tilt})`;
+    carrotEl.classList.add('click-flash');
+
+    requestAnimationFrame(() => {
+        carrotEl.style.transform = `scale(1.035) rotate(${(parseFloat(tilt) * -0.35).toFixed(2)}deg)`;
+    });
+
+    carrotReleaseTimeout = setTimeout(() => {
+        carrotEl.style.transform = 'scale(1) rotate(0deg)';
+    }, 85);
+
+    carrotFlashTimeout = setTimeout(() => {
+        carrotEl.classList.remove('click-flash');
+    }, 150);
+
+    carrotIdleResumeTimeout = setTimeout(() => {
+        carrotEl.style.transform = '';
+        carrotEl.style.animation = '';
+    }, 190);
+
+    const ripple = document.createElement('div');
+    ripple.className = 'click-ripple' + (state.isFever ? ' fever' : '') + (isCritical ? ' crit' : '');
+    ripple.style.left = event.clientX + 'px';
+    ripple.style.top = event.clientY + 'px';
+    document.body.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 420);
+}
+
+document.getElementById('carrot').addEventListener('pointerdown', (e) => {
+    if (isClickBlocked(e)) {
+        animateCarrotClick(e, false);
+        playSound(320, 0.04);
+        return;
+    }
+
+    const prestigeMult = Math.pow(2, state.prestige);
+    let feverPower = state.activeBoosts['dust'] > Date.now() ? 5 : 2;
+    let currentCpc = state.isFever ? (state.cpc * prestigeMult) * feverPower : (state.cpc * prestigeMult);
+    const isCritical = Math.random() < 0.01;
+    const clickGain = isCritical ? currentCpc * 5 : currentCpc;
+    animateCarrotClick(e, isCritical);
+    state.carrots += clickGain;
+    state.totalClicks++;
+    if (state.activeBoosts['luck'] > Date.now() && Math.random() < 0.1) state.diamonds += 0.1;
+    let nextTarget = getTargetClicks(state.level);
+    if (state.totalClicks >= nextTarget) {
+        state.level++;
+        playSound(900, 0.5);
+        notify(`${i18n[state.lang].lvlReach} ${state.level}! 🎉`, 'success');
+        showLevelBanner(state.level);
+    }
+    playSound(580, 0.1);
+    const anim = document.createElement('div');
+    anim.className = 'click-anim' + (state.isFever ? ' gold-anim' : '') + (isCritical ? ' luck-anim' : '');
+    anim.innerText = isCritical
+        ? (state.lang === 'ru' ? `УДАЧА! 🍀 +${f(clickGain)}` : `LUCK! 🍀 +${f(clickGain)}`)
+        : `+${f(clickGain)}`;
+    anim.style.left = e.clientX + 'px'; anim.style.top = e.clientY + 'px';
+    document.body.appendChild(anim);
+    setTimeout(() => anim.remove(), 800);
+    updateUI(); save();
+});
+
+document.getElementById('rabbit').addEventListener('pointerdown', (e) => {
+    const bonus = Math.floor(state.carrots * 0.02);
+    state.carrots += bonus;
+    notify(i18n[state.lang].rabbitCatch, 'success');
+    playSound(1200, 0.2);
+    const anim = document.createElement('div');
+    anim.className = 'click-anim rabbit-anim';
+    anim.innerText = `+${f(bonus)}`;
+    anim.style.left = e.clientX + 'px'; anim.style.top = e.clientY + 'px';
+    document.body.appendChild(anim);
+    setTimeout(() => anim.remove(), 800);
+    hideRabbit(true);
+    updateUI(); save();
+});
+
+function spawnRabbit() {
+    if (state.isFever || document.getElementById('rabbit').style.display === 'block' || document.getElementById('golden-carrot').style.display === 'block') return;
+    const rb = document.getElementById('rabbit');
+    rb.style.left = '-100px';
+    rb.style.top = Math.random() * (window.innerHeight - 100) + 'px';
+    rb.style.display = 'block';
+    const move = () => { rb.style.left = Math.random() * (window.innerWidth - 100) + 'px'; rb.style.top = Math.random() * (window.innerHeight - 100) + 'px'; };
+    move();
+    rabbitMoveInterval = setInterval(move, 600);
+    rabbitLifeTimeout = setTimeout(() => { rb.style.left = window.innerWidth + 200 + 'px'; setTimeout(() => hideRabbit(false), 600); }, 7000);
+}
+
+function hideRabbit(wasCaught) { const rb = document.getElementById('rabbit'); rb.style.display = 'none'; clearInterval(rabbitMoveInterval); clearTimeout(rabbitLifeTimeout); }
+
+const goldenCarrot = document.getElementById('golden-carrot');
+goldenCarrot.onclick = function() { hideGoldenCarrot(true); activateGoldRush(); };
+
+function hideGoldenCarrot(isClicked) {
+    if(isClicked) { goldenCarrot.style.animation = 'flyUp 0.5s ease-out forwards'; playSound(800, 0.4); } 
+    else { goldenCarrot.style.opacity = '0'; }
+    setTimeout(() => { goldenCarrot.style.display = 'none'; goldenCarrot.style.animation = ''; goldenCarrot.style.opacity = ''; }, 500);
+}
+
+function showGoldenCarrot() {
+    if(document.getElementById('rabbit').style.display === 'block' || state.isFever) return;
+    goldenCarrot.style.left = Math.random() * (window.innerWidth - 150) + 25 + 'px';
+    goldenCarrot.style.top = Math.random() * (window.innerHeight - 150) + 25 + 'px';
+    goldenCarrot.style.display = 'block';
+    setTimeout(() => { if(goldenCarrot.style.display === 'block') hideGoldenCarrot(false); }, 5000);
+}
+
+function activateGoldRush() {
+    state.isFever = true; 
+    hideRabbit(false);
+    let feverTimeRemaining = 10;
+    document.getElementById('fever-time').innerText = feverTimeRemaining; 
+    document.getElementById('fever-timer').style.display = 'block';
+    notify(i18n[state.lang].fever + " x2! 🔥", 'success');
+    clearInterval(feverTimeout);
+    feverTimeout = setInterval(() => {
+        feverTimeRemaining--;
+        if(feverTimeRemaining <= 0) { state.isFever = false; document.getElementById('fever-timer').style.display = 'none'; clearInterval(feverTimeout); updateUI(); } 
+        else { document.getElementById('fever-time').innerText = feverTimeRemaining; }
+    }, 1000);
+    updateUI();
+}
+
+function doPrestige() {
+    let cost = getPrestigeCost();
+    if(state.carrots >= cost) {
+        state.prestige++;
+        state.carrots = 0; state.diamonds = 0; state.cpc = 1; state.mps = 0;
+        state.clCount = 0; state.auCount = 0; state.level = 0; state.totalClicks = 0;
+        state.clScale = 1.0; state.auScale = 1.0; state.bstScale = 1.0;
+        state.isFever = false; state.activeBoosts = {}; state.boostCooldowns = {};
+        clearInterval(feverTimeout);
+        document.getElementById('fever-timer').style.display = 'none';
+        hideRabbit(false);
+        hideGoldenCarrot(false);
+        playSound(1000, 1);
+        notify(i18n[state.lang].presSuccess, 'prestige');
+        togglePrestige();
+        updateUI(); save();
+    } else notify(i18n[state.lang].presFail, 'error');
+}
+
+function toggleDailyBonus() { document.getElementById('daily-modal').classList.toggle('active'); updateUI(); }
+function claimDailyBonus() {
+    if (!canClaimDailyBonus()) { notify(`${i18n[state.lang].dailyAvailable}: ${formatCountdown(getDailyBonusRemainingMs())}`, 'error'); return; }
+    const amount = getDailyBonusAmount();
+    state.carrots += amount;
+    state.dailyStreak++;
+    state.lastDailyBonus = Date.now();
+    notify(i18n[state.lang].dailyClaimed.replace('{amount}', f(amount)), 'daily');
+    playSound(980, 0.35);
+    updateUI();
+    save();
+}
+
+function startGame() { if (audioCtx.state === 'suspended') audioCtx.resume(); if (state.musicOn) music.play().catch(e => {}); document.getElementById('menu').classList.remove('show'); document.getElementById('game').classList.add('show'); updateUI(); }
+function backToMenu() { document.getElementById('game').classList.remove('show'); document.getElementById('menu').classList.add('show'); }
+function toggleShop() { document.getElementById('shop-modal').classList.toggle('active'); }
+function toggleBoosts() { document.getElementById('boost-modal').classList.toggle('active'); updateUI(); }
+function togglePrestige() { document.getElementById('prestige-modal').classList.toggle('active'); }
+function toggleAch() { document.getElementById('ach-modal').classList.toggle('active'); renderAchievements(); }
+
+function openTab(n) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + n).classList.add('active');
+    document.getElementById('tab-' + n + '-h').classList.add('active');
+}
+
+function setLang(l) { state.lang = l; updateUI(); save(); }
+function getSaveSnapshot() {
+    return {
+        ...state,
+        customBg: null,
+        lastSavedAt: Date.now()
+    };
+}
+
+function save() {
+    const snapshot = getSaveSnapshot();
+    state.lastSavedAt = snapshot.lastSavedAt;
+
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+        if (state.customBg) localStorage.setItem(BG_STORAGE_KEY, state.customBg);
+        else localStorage.removeItem(BG_STORAGE_KEY);
+    } catch (e) {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                ...snapshot,
+                customBg: null
+            }));
+        } catch (ignored) {}
+    }
+}
+
+function load() { 
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) state = { ...state, ...JSON.parse(saved) };
+    } catch (e) {}
+
+    try {
+        state.customBg = localStorage.getItem(BG_STORAGE_KEY);
+    } catch (e) {
+        state.customBg = null;
+    }
+
+    state.isFever = false;
+    applyTheme();
+    syncDisplayState(true);
+    updateUI(); 
+}
+
+window.addEventListener('pagehide', save);
+window.addEventListener('beforeunload', save);
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') save();
+});
+
+setInterval(() => { let mpsMult = state.activeBoosts['rain'] > Date.now() ? 5 : 1; if(state.mps > 0) { state.carrots += ((state.mps * mpsMult) / 10); updateUI(); } }, 100);
+setInterval(() => { state.totalTimeSec++; updateUI(); save(); }, 1000);
+
+function scheduleGoldenCarrot() { setTimeout(() => { if(document.getElementById('game').classList.contains('show')) showGoldenCarrot(); scheduleGoldenCarrot(); }, Math.random() * 120000 + 120000); }
+function scheduleRabbit() { setTimeout(() => { if(document.getElementById('game').classList.contains('show')) spawnRabbit(); scheduleRabbit(); }, (Math.random() * 90000 + 90000) / (state.activeBoosts['magnet'] > Date.now() ? 3 : 1)); }
+
+scheduleGoldenCarrot();
+scheduleRabbit();
+scheduleCarrotShine();
+load();
+</script>
+</body>
+</html>
